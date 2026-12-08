@@ -1,0 +1,10 @@
+# Compiled Java output and build temp files
+out/
+sources.txt
+*.class
+
+# Logs and local IDE files
+*.log
+.vscode/
+.idea/
+*.iml
