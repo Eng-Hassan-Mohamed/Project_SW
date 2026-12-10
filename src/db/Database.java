@@ -10,18 +10,10 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 
-// ---------------------------------------------------------------------
-// Database.java - small JDBC helper (Data Access infrastructure layer).
-// Every SQL statement in the project goes through query()/execute()
-// with "?" parameters, so user input is never added directly into the
-// SQL text (this prevents SQL injection).
-// A "Row" is a HashMap: column name -> value (as text).
-// ---------------------------------------------------------------------
 public class Database {
 
     private static Connection connection = null;
 
-    // Opens the connection. Throws RuntimeException if it fails.
     public static void connect(String url, String user, String password) {
         disconnect();
         try {
@@ -38,7 +30,6 @@ public class Database {
             try {
                 connection.close();
             } catch (SQLException e) {
-                // nothing to do
             }
             connection = null;
         }
@@ -48,7 +39,6 @@ public class Database {
         return connection != null;
     }
 
-    // SELECT (or INSERT ... OUTPUT) -> list of rows
     public static List<HashMap<String, String>> query(String sql, String... params) {
         checkConnected();
         List<HashMap<String, String>> rows = new ArrayList<HashMap<String, String>>();
@@ -66,7 +56,7 @@ public class Database {
                     for (int c = 1; c <= columnCount; c++) {
                         String value = rs.getString(c);
                         if (value == null) {
-                            value = "";      // NULL becomes empty text
+                            value = "";     
                         }
                         row.put(meta.getColumnLabel(c), value);
                     }
@@ -79,7 +69,6 @@ public class Database {
         return rows;
     }
 
-    // INSERT / UPDATE / DELETE -> number of affected rows
     public static int execute(String sql, String... params) {
         checkConnected();
         try (PreparedStatement ps = connection.prepareStatement(sql)) {
@@ -90,7 +79,6 @@ public class Database {
         }
     }
 
-    // Object-typed helpers supporting byte[] (for salted hashes) and NULLs safely.
     public static List<HashMap<String, Object>> queryRaw(String sql, Object... params) {
         checkConnected();
         List<HashMap<String, Object>> rows = new ArrayList<HashMap<String, Object>>();
@@ -155,8 +143,6 @@ public class Database {
         }
     }
 
-    // ---- transactions ----
-    // Usage:  beginTransaction(); ... commit();   (call rollback() on error)
     public static void beginTransaction() {
         checkConnected();
         try {
@@ -184,11 +170,9 @@ public class Database {
             connection.rollback();
             connection.setAutoCommit(true);
         } catch (SQLException e) {
-            // nothing to do
         }
     }
 
-    // ---- small helpers ----
     private static void checkConnected() {
         if (connection == null) {
             throw new RuntimeException("Database is not connected.");
@@ -220,7 +204,6 @@ public class Database {
         }
     }
 
-    // ---- read values out of a Row ----
     public static String toStr(HashMap<String, String> row, String key) {
         String value = row.get(key);
         return value == null ? "" : value;
