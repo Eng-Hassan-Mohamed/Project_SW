@@ -10,7 +10,7 @@ public class Loan {
     public String memberName = "";
     public String issueDate = "";
     public String dueDate = "";
-    public String returnDate = "";   // empty = not returned yet
+    public String returnDate = "";   
     public double fine = 0.0;
-    public int daysLate = 0;         // > 0 only for unreturned & overdue loans
+    public int daysLate = 0;         
 }
