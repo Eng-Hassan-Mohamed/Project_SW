@@ -2,9 +2,6 @@ package config;
 
 import models.SystemSettings;
 
-// ---------------------------------------------------------------------
-// Config.java - SQL Server connection settings + runtime library rules.
-// ---------------------------------------------------------------------
 public class Config {
 
     public static final String CONNECTION_URL =
@@ -14,11 +11,9 @@ public class Config {
             + "trustServerCertificate=true;"
             + "sendStringParametersAsUnicode=false;";
 
-    // SQL Server login (scoped to LibraryDB).
     public static final String DB_USER = "library_app";
     public static final String DB_PASSWORD = "LibApp#2026!";
 
-    // Default business rules (used if SystemSettings not yet loaded; kept public for compatibility)
     public static volatile int LOAN_DAYS = 14;
     public static volatile int MAX_ACTIVE_LOANS = 3;
     public static volatile double FINE_PER_DAY = 5.0;
