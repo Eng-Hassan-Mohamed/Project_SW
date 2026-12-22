@@ -5,11 +5,12 @@ import java.util.Base64;
 import java.util.List;
 
 import models.User;
-import repositories.UserRepository;
+import repositories.IUserRepository;
 
 /**
  * Business logic and RBAC enforcement for authentication, sessions, and staff accounts.
  * Supports ONLY two roles: Admin and Librarian. Public registration is disabled.
+ * Applies DIP (IUserRepository), extracted constants/helpers, and Parameter Object (StaffAccountRequest).
  */
 public class AuthService {
 
@@ -18,11 +19,11 @@ public class AuthService {
 
     private static final SecureRandom TOKEN_RNG = new SecureRandom();
 
-    private final UserRepository users;
+    private final IUserRepository users;
     private User currentUser = null;
     private String sessionToken = null;
 
-    public AuthService(UserRepository users) {
+    public AuthService(IUserRepository users) {
         this.users = users;
     }
 
@@ -30,16 +31,15 @@ public class AuthService {
         return loginForRole(identifier, password, null);
     }
 
-    
     public boolean loginForRole(String identifier, String password, String expectedRole) {
         if (identifier == null || password == null) {
             return false;
         }
-        String id = identifier.trim();
-        if (id.isEmpty() || password.isEmpty()) {
+        String trimmedIdentifier = identifier.trim();
+        if (trimmedIdentifier.isEmpty() || password.isEmpty()) {
             return false;
         }
-        User authenticated = users.authenticate(id, password);
+        User authenticated = users.authenticate(trimmedIdentifier, password);
         if (authenticated == null) {
             return false;
         }
@@ -97,110 +97,80 @@ public class AuthService {
     // ---------------- Admin-only Account Management ----------------
 
     public int createUser(String username, String password, String fullName, String role) {
-        return createStaffAccount(username, "", "", password, fullName, role, true);
+        return createStaffAccount(new StaffAccountRequest(username, "", "", password, fullName, role, true));
     }
 
     public int createLibrarian(String username, String email, String phone, String password,
                                String fullName, boolean active) {
-        return createStaffAccount(username, email, phone, password, fullName, ROLE_LIBRARIAN, active);
+        return createStaffAccount(
+                new StaffAccountRequest(username, email, phone, password, fullName, ROLE_LIBRARIAN, active));
     }
 
     public int createAdmin(String username, String email, String phone, String password, String fullName) {
-        return createStaffAccount(username, email, phone, password, fullName, ROLE_ADMIN, true);
+        return createStaffAccount(
+                new StaffAccountRequest(username, email, phone, password, fullName, ROLE_ADMIN, true));
     }
 
-    private int createStaffAccount(String username, String email, String phone, String password,
-                                   String fullName, String role, boolean active) {
+    public int createStaffAccount(StaffAccountRequest request) {
         requireAdmin();
 
-        String u = clean(username);
-        String em = clean(email);
-        String ph = clean(phone);
-        String fn = clean(fullName);
-        String p = password == null ? "" : password;
+        String username = ValidationUtils.trim(request.username);
+        String email = ValidationUtils.trim(request.email);
+        String phone = ValidationUtils.trim(request.phone);
+        String fullName = ValidationUtils.trim(request.fullName);
+        String password = request.password == null ? "" : request.password;
+        String role = request.role;
 
-        if (u.length() < 3 || u.length() > 50)
-            throw new BusinessError("Username must be 3-50 characters.");
-        if (u.contains(" "))
-            throw new BusinessError("Username cannot contain spaces.");
-        if (p.length() < 6)
-            throw new BusinessError("Password must be at least 6 characters.");
-        if (fn.isEmpty())
-            throw new BusinessError("Full name is required.");
-        if (!ROLE_ADMIN.equals(role) && !ROLE_LIBRARIAN.equals(role))
+        validateStaffFields(username, email, phone, fullName, role, 0);
+        if (password.length() < ValidationConstants.MIN_PASSWORD_LENGTH) {
+            throw new BusinessError("Password must be at least "
+                    + ValidationConstants.MIN_PASSWORD_LENGTH + " characters.");
+        }
+        if (!ROLE_ADMIN.equals(role) && !ROLE_LIBRARIAN.equals(role)) {
             throw new BusinessError("Role must be Admin or Librarian.");
+        }
 
-        if (ROLE_LIBRARIAN.equals(role) && em.isEmpty())
-            throw new BusinessError("Email is required for Librarian accounts.");
-        if (!em.isEmpty() && (!em.contains("@") || !em.contains(".")))
-            throw new BusinessError("Please enter a valid email address.");
-        if (!ph.isEmpty() && (!allDigits(ph) || ph.length() < 7 || ph.length() > 15))
-            throw new BusinessError("Phone number must contain 7-15 digits only.");
-
-        if (users.usernameExists(u, 0))
-            throw new BusinessError("Username '" + u + "' already exists.");
-        if (!em.isEmpty() && users.emailExists(em, 0))
-            throw new BusinessError("Email '" + em + "' is already registered.");
-
-        return users.create(u, em, ph, p, fn, role, active);
+        return users.create(username, email, phone, password, fullName, role, request.active);
     }
 
     public void updateLibrarian(int userId, String username, String email, String phone,
                                 String fullName, boolean active) {
+        updateStaffAccount(userId, StaffAccountRequest.forUpdate(username, email, phone, fullName, active));
+    }
+
+    public void updateStaffAccount(int userId, StaffAccountRequest request) {
         requireAdmin();
-        User existing = users.getById(userId);
-        if (existing == null)
-            throw new BusinessError("User not found.");
+        User existing = requireExistingUser(userId);
 
-        String u = clean(username);
-        String em = clean(email);
-        String ph = clean(phone);
-        String fn = clean(fullName);
+        String username = ValidationUtils.trim(request.username);
+        String email = ValidationUtils.trim(request.email);
+        String phone = ValidationUtils.trim(request.phone);
+        String fullName = ValidationUtils.trim(request.fullName);
 
-        if (u.length() < 3 || u.length() > 50)
-            throw new BusinessError("Username must be 3-50 characters.");
-        if (u.contains(" "))
-            throw new BusinessError("Username cannot contain spaces.");
-        if (fn.isEmpty())
-            throw new BusinessError("Full name is required.");
-        if (ROLE_LIBRARIAN.equals(existing.role) && em.isEmpty())
-            throw new BusinessError("Email is required for Librarian accounts.");
-        if (!em.isEmpty() && (!em.contains("@") || !em.contains(".")))
-            throw new BusinessError("Please enter a valid email address.");
-        if (!ph.isEmpty() && (!allDigits(ph) || ph.length() < 7 || ph.length() > 15))
-            throw new BusinessError("Phone number must contain 7-15 digits only.");
-        if (!active && currentUser != null && currentUser.id == userId)
-            throw new BusinessError("You cannot deactivate your own account.");
-        if (!active && ROLE_ADMIN.equals(existing.role) && users.countAdmins() <= 1)
-            throw new BusinessError("Cannot deactivate the last active Admin account.");
+        validateStaffFields(username, email, phone, fullName, existing.role, userId);
+        if (!request.active) {
+            ensureCanDeactivate(existing);
+        }
 
-        if (users.usernameExists(u, userId))
-            throw new BusinessError("Username '" + u + "' already exists.");
-        if (!em.isEmpty() && users.emailExists(em, userId))
-            throw new BusinessError("Email '" + em + "' is already registered.");
-
-        users.update(userId, u, em, ph, fn, active);
+        users.update(userId, username, email, phone, fullName, request.active);
     }
 
     public void resetUserPassword(int userId, String newPassword) {
         requireAdmin();
-        User existing = users.getById(userId);
-        if (existing == null)
-            throw new BusinessError("User not found.");
-        if (newPassword == null || newPassword.length() < 6)
-            throw new BusinessError("New password must be at least 6 characters.");
+        requireExistingUser(userId);
+        if (newPassword == null || newPassword.length() < ValidationConstants.MIN_PASSWORD_LENGTH) {
+            throw new BusinessError("New password must be at least "
+                    + ValidationConstants.MIN_PASSWORD_LENGTH + " characters.");
+        }
         users.resetPassword(userId, newPassword);
     }
 
     public void setUserActive(int userId, boolean active) {
         requireAdmin();
-        User existing = users.getById(userId);
-        if (existing == null)
-            throw new BusinessError("User not found.");
-        if (!active && currentUser != null && currentUser.id == userId)
-            throw new BusinessError("You cannot deactivate your own account.");
-        if (!active && ROLE_ADMIN.equals(existing.role) && users.countAdmins() <= 1)
-            throw new BusinessError("Cannot deactivate the last active Admin account.");
+        User existing = requireExistingUser(userId);
+        if (!active) {
+            ensureCanDeactivate(existing);
+        }
         users.setActive(userId, active);
     }
 
@@ -224,20 +194,49 @@ public class AuthService {
         return users.search(roleFilter, keyword, statusFilter);
     }
 
-    private static String clean(String s) {
-        return s == null ? "" : s.trim();
+    // ---------------- Extracted Validation Helpers ----------------
+
+    private User requireExistingUser(int userId) {
+        User existing = users.getById(userId);
+        if (existing == null) {
+            throw new BusinessError("User not found.");
+        }
+        return existing;
     }
 
-    private static boolean allDigits(String s) {
-        for (int i = 0; i < s.length(); i++) {
-            char c = s.charAt(i);
-            if (c < '0' || c > '9') return false;
+    private void ensureCanDeactivate(User existing) {
+        if (currentUser != null && currentUser.id == existing.id) {
+            throw new BusinessError("You cannot deactivate your own account.");
         }
-        return true;
+        if (ROLE_ADMIN.equals(existing.role) && users.countAdmins() <= 1) {
+            throw new BusinessError("Cannot deactivate the last active Admin account.");
+        }
+    }
+
+    private void validateStaffFields(String username, String email, String phone,
+                                     String fullName, String role, int exceptUserId) {
+        ValidationUtils.validateUsername(username);
+        if (fullName.isEmpty()) {
+            throw new BusinessError("Full name is required.");
+        }
+        if (ROLE_LIBRARIAN.equals(role) && email.isEmpty()) {
+            throw new BusinessError("Email is required for Librarian accounts.");
+        }
+        ValidationUtils.validateEmailFormat(email, true, "Please enter a valid email address.");
+        ValidationUtils.validatePhoneFormat(
+                phone,
+                "Phone number must contain " + ValidationConstants.MIN_PHONE_LENGTH
+                        + "-" + ValidationConstants.MAX_PHONE_LENGTH + " digits only.");
+        if (users.usernameExists(username, exceptUserId)) {
+            throw new BusinessError("Username '" + username + "' already exists.");
+        }
+        if (!email.isEmpty() && users.emailExists(email, exceptUserId)) {
+            throw new BusinessError("Email '" + email + "' is already registered.");
+        }
     }
 
     private static String generateToken() {
-        byte[] bytes = new byte[24];
+        byte[] bytes = new byte[ValidationConstants.SESSION_TOKEN_BYTES];
         TOKEN_RNG.nextBytes(bytes);
         return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
     }

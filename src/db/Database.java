@@ -30,6 +30,7 @@ public class Database {
             try {
                 connection.close();
             } catch (SQLException e) {
+                System.err.println("Warning: failed to close database connection: " + e.getMessage());
             }
             connection = null;
         }

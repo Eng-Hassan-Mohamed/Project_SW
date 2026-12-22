@@ -85,6 +85,9 @@ public class SearchPicker<T> extends JPanel {
         inputField.setFont(Theme.FONT_BODY);
         inputField.setForeground(Theme.INK);
         inputField.setBackground(Theme.SURFACE);
+        inputField.setCaretColor(Theme.INK);
+        inputField.setSelectionColor(Theme.PRIMARY_LIGHT);
+        inputField.setSelectedTextColor(Theme.INK);
         inputField.setBorder(new EmptyBorder(6, 12, 6, 4));
 
         clearBtn = new JButton("×");

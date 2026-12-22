@@ -76,27 +76,63 @@ public class AuthPanel extends JPanel {
         identifierField.requestFocusInWindow();
     }
 
+    private JButton createRoleTab(String label, Runnable onClick) {
+        JButton btn = new JButton(label) {
+            @Override
+            protected void paintComponent(java.awt.Graphics g) {
+                java.awt.Graphics2D g2 = (java.awt.Graphics2D) g.create();
+                g2.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING,
+                        java.awt.RenderingHints.VALUE_ANTIALIAS_ON);
+                boolean active = Boolean.TRUE.equals(getClientProperty("tabActive"));
+                if (active) {
+                    g2.setColor(Theme.SURFACE);
+                    g2.fill(new java.awt.geom.RoundRectangle2D.Float(0, 0, getWidth() - 1, getHeight() - 1, 8, 8));
+                    g2.setColor(Theme.isDarkMode() ? Theme.ACCENT_GOLD : Theme.PRIMARY);
+                    g2.setStroke(new java.awt.BasicStroke(1.2f));
+                    g2.draw(new java.awt.geom.RoundRectangle2D.Float(0.5f, 0.5f, getWidth() - 2f, getHeight() - 2f, 8, 8));
+                }
+                g2.dispose();
+                super.paintComponent(g);
+            }
+        };
+        btn.setFocusPainted(false);
+        btn.setBorderPainted(false);
+        btn.setContentAreaFilled(false);
+        btn.setOpaque(false);
+        btn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        btn.addActionListener(e -> onClick.run());
+        return btn;
+    }
+
     private void styleRoleTab(JButton btn, boolean active) {
+        btn.putClientProperty("tabActive", active);
         btn.setFont(active ? Theme.FONT_BODY_BOLD : Theme.FONT_BODY);
-        btn.setForeground(active ? Theme.PRIMARY : Theme.MUTED);
-        btn.setBackground(active ? Theme.SURFACE : Theme.NEUTRAL_BG);
-        btn.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(active ? Theme.PRIMARY : Theme.NEUTRAL_BG, 1, true),
-                new EmptyBorder(8, 12, 8, 12)));
+        btn.setForeground(active
+                ? (Theme.isDarkMode() ? Theme.ACCENT_GOLD : Theme.PRIMARY)
+                : Theme.MUTED);
+        btn.setBorder(new EmptyBorder(8, 12, 8, 12));
+        btn.repaint();
     }
 
     private JPanel buildLoginCard() {
-        Theme.RoundedPanel card = new Theme.RoundedPanel(14, Theme.SURFACE, Theme.BORDER);
-        card.setPreferredSize(new Dimension(440, 490));
+        Theme.RoundedPanel card = new Theme.RoundedPanel(16, Theme.SURFACE, Theme.BORDER);
+        card.setPreferredSize(new Dimension(450, 580));
         card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
-        card.setBorder(new EmptyBorder(30, 34, 28, 34));
+        card.setBorder(new EmptyBorder(22, 34, 26, 34));
 
-        JPanel logo = Theme.createLogoMark(44, 19);
+        JPanel topBar = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.RIGHT, 0, 0));
+        topBar.setOpaque(false);
+        topBar.setMaximumSize(new Dimension(Integer.MAX_VALUE, 34));
+        topBar.setAlignmentX(Component.CENTER_ALIGNMENT);
+        JButton themeBtn = Theme.themeToggleButton(null, false);
+        topBar.add(themeBtn);
+
+        JPanel logo = AppLogo.createLogoPanel(96, true);
         logo.setAlignmentX(Component.CENTER_ALIGNMENT);
 
-        JLabel title = new JLabel("Library Management System", SwingConstants.CENTER);
-        title.setFont(Theme.FONT_H2);
-        title.setForeground(Theme.INK);
+        JLabel title = new JLabel("Readora", SwingConstants.CENTER);
+        title.setFont(Theme.FONT_TITLE);
+        title.setForeground(Theme.PRIMARY);
         title.setAlignmentX(Component.CENTER_ALIGNMENT);
 
         subtitleLabel = new JLabel("Sign in to continue", SwingConstants.CENTER);
@@ -112,15 +148,9 @@ public class AuthPanel extends JPanel {
         roleSwitch.setPreferredSize(new Dimension(372, 46));
         roleSwitch.setAlignmentX(Component.CENTER_ALIGNMENT);
 
-        librarianTabBtn = new JButton("Librarian Login");
-        librarianTabBtn.setFocusPainted(false);
-        librarianTabBtn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        librarianTabBtn.addActionListener(e -> setRoleMode(AuthService.ROLE_LIBRARIAN));
-
-        adminTabBtn = new JButton("Admin Login");
-        adminTabBtn.setFocusPainted(false);
-        adminTabBtn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        adminTabBtn.addActionListener(e -> setRoleMode(AuthService.ROLE_ADMIN));
+        librarianTabBtn = createRoleTab("Librarian Login", () -> setRoleMode(AuthService.ROLE_LIBRARIAN));
+        adminTabBtn = createRoleTab("Admin Login", () -> setRoleMode(AuthService.ROLE_ADMIN));
+        Theme.addThemeListener(() -> setRoleMode(selectedRole));
 
         roleSwitch.add(librarianTabBtn);
         roleSwitch.add(adminTabBtn);
@@ -205,6 +235,8 @@ public class AuthPanel extends JPanel {
         adminNote.setForeground(Theme.MUTED);
         adminNote.setAlignmentX(Component.CENTER_ALIGNMENT);
 
+        card.add(topBar);
+        card.add(Box.createVerticalStrut(2));
         card.add(logo);
         card.add(Box.createVerticalStrut(10));
         card.add(title);

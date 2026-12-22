@@ -21,5 +21,9 @@ if not "%ERR%"=="0" (
     echo Compile FAILED.
     exit /b %ERR%
 )
+if exist "src\resources" (
+    if not exist "out\resources" mkdir "out\resources"
+    xcopy /E /Y /Q "src\resources\*" "out\resources\" >nul
+)
 echo Compile OK.
 endlocal

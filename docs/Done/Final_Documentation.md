@@ -1,13 +1,13 @@
-# Final Documentation - Library Management System
+# Final Documentation — Readora (Damanhur University Library Management System)
 
-**Course:** Software Engineering - Final Project  
-**Team (3 members):** Braa Mohamed, Hassan Mohamed, _Member 3 Name_
+**Course:** Software Engineering — Final Project  
+**Team (3 members):** Braa Mohamed, Hassan Mohamed, Moamen Mohamed
 
 ---
 
 ## 1. Project summary
-A desktop Library Management System for a university library built with **Java (Swing GUI + optional Console fallback)** and **Microsoft SQL Server (via JDBC)**.  
-It enforces strict **Role-Based Access Control (RBAC)** for **two staff roles only (`Admin` and `Librarian`)**, providing a dedicated **Admin Console** (overview KPIs, live Java2D charts, staff provisioning, inventory, borrowing audit, CSV reports, system settings) and a **Librarian Workspace** (catalog management, member directory, searchable issue/return desk, fines, and reports).
+**Readora** is a desktop Library Management System for **Damanhur University** built with **Java (Swing GUI + optional Console fallback)** and **Microsoft SQL Server (via JDBC)**.  
+It enforces strict **Role-Based Access Control (RBAC)** for **two staff roles only (`Admin` and `Librarian`)**, features the **Damanhur University logo** and a **Navy & Gold Light/Dark Mode theme**, and provides a dedicated **Admin Console** (overview KPIs, live Java2D charts, staff provisioning, inventory, borrowing audit, CSV reports, system settings) plus a **Librarian Workspace** (catalog management, member directory, searchable issue/return desk, fines, and reports).
 
 > For detailed RBAC, security, database migration, and running instructions, see [`docs/ADMIN_AND_RBAC_GUIDE.md`](ADMIN_AND_RBAC_GUIDE.md).
 
@@ -29,19 +29,22 @@ Swing GUI (AdminShell / AppShell) or ConsoleUI  ->  Services (RBAC & Rules)  -> 
 
 | Layer | Files | Responsibility |
 |---|---|---|
-| Presentation | `ui/gui/*`, `ui/gui/admin/*`, `ui/gui/views/*`, `ui/ConsoleUI.java`, `ui/Utils.java` | Unified Login, Admin Console, Librarian Workspace, SearchPicker, charts. No business rules, no SQL. |
-| Business & Security | `services/AuthService.java`, `services/LibraryService.java`, `services/PasswordHasher.java`, `services/BusinessError.java` | Validation, loan rules, fine calculation, transactions, PBKDF2 hashing, session tokens, RBAC guards. |
+| Presentation | `ui/gui/*`, `ui/gui/admin/*`, `ui/gui/views/*`, `ui/ConsoleUI.java`, `ui/Utils.java` | Unified Login, Admin Console, Librarian Workspace, SearchPicker, charts, `Theme` (Light/Dark Mode + Navy/Gold palette), `AppLogo` (Damanhur University logo & window icons). No business rules, no SQL. |
+| Business & Security | `services/AuthService.java`, `services/LibraryService.java`, `services/PasswordHasher.java`, `services/BusinessError.java`, `services/ValidationConstants.java`, `services/ValidationUtils.java`, `services/StaffAccountRequest.java` | Validation, loan rules, transactions, PBKDF2 hashing, session tokens, RBAC guards, DRY helpers, Parameter Object. |
+| Patterns (OCP / Observer) | `services/fines/*`, `services/events/*` | `FinePolicy` strategies (`StandardFinePolicy`, `GracePeriodFinePolicy`, `DiscountedFinePolicy`) and `LibraryObserver` events (`LibraryEvent`, `ConsoleNotificationObserver`). |
+| Abstractions (DIP) | `repositories/I*Repository.java`, `db/TransactionManager.java` | Decouples services from concrete JDBC/SQL Server classes so unit tests run with in-memory fakes. |
 | Data access | `repositories/UserRepository.java`, `BookRepository.java`, `MemberRepository.java`, `LoanRepository.java`, `SettingsRepository.java` | All SQL statements, analytics queries, mapping rows to models. |
-| Infrastructure | `db/Database.java` | JDBC connection, parameterized queries (`?`), typed binary params, transactions. |
+| Infrastructure | `db/Database.java`, `db/DatabaseTransactionManager.java` | JDBC connection, parameterized queries (`?`), typed binary params, transactions. |
 | Models | `models/*.java` | `User`, `Book`, `Category`, `Member`, `Loan`, `Stats`, `SystemSettings`, analytics models. |
-| Config & Tools | `config/Config.java`, `tools/SeedAdmin.java` | SQL Server URL/login, runtime circulation rules, Admin CLI seeding. |
+| Config, Tools & QA | `config/Config.java`, `tools/SeedAdmin.java`, `tests/InMemoryFakes.java`, `tests/TestRunner.java`, `checkstyle.xml`, `.pre-commit-config.yaml` | SQL Server URL/login, runtime rules, Admin CLI seeding, automated unit tests (`test.bat`), linting & pre-commit checks. |
 
 ### Design principles & patterns
-- **Separation of concerns / layered architecture** - each layer only talks to the one below.
-- **Dependency injection** - services receive repositories in their constructors (`Main.java` and `LibraryGuiApp.java` wire everything).
-- **Repository pattern** - SQL isolated from business logic.
-- **Transactions** - `LibraryService` commits loan creation/return and inventory updates atomically or rolls back on failure.
-- **Fail-fast validation & RBAC** - `BusinessError` exceptions carry user-readable messages; `requireAuthenticated()` and `requireAdmin()` enforce permissions in the service layer.
+- **Separation of concerns / layered architecture (SRP)** — each layer and class has a clear, single responsibility.
+- **Dependency Inversion & Injection (DIP)** — services depend on repository interfaces (`I*Repository`) and `TransactionManager`, injected via constructors.
+- **Open/Closed & Strategy Pattern (OCP)** — `FinePolicy` allows adding new fine rules without modifying `LibraryService`.
+- **Observer Pattern** — `LibraryService` notifies subscribed `LibraryObserver` listeners on book/member/loan events.
+- **Clean Code Refactoring (Lab 6)** — `ValidationConstants` removes magic numbers, `ValidationUtils` removes duplicate validation logic, `StaffAccountRequest` replaces long parameter lists.
+- **Fail-fast validation & RBAC** — `BusinessError` exceptions carry user-readable messages; `requireAuthenticated()` and `requireAdmin()` enforce permissions in the service layer.
 
 ### Security
 - Parameterized SQL everywhere via `PreparedStatement` (no string concatenation of user input).
@@ -57,6 +60,11 @@ Swing GUI (AdminShell / AppShell) or ConsoleUI  ->  Services (RBAC & Rules)  -> 
 
 ## 5. Test plan & execution results (`US20`)
 
+### 5.1 Automated unit tests (`test.bat`)
+Executed in-memory using `tests/InMemoryFakes.java` and `tests/TestRunner.java` (no live SQL Server required), following **Arrange → Act → Assert**:
+- **13 passed, 0 failed** covering `FinePolicy` strategies (normal, boundary, invalid), `LibraryService` (issue, unavailable book, transaction rollback, fine strategy return, invalid settings), `AuthService` (`StaffAccountRequest`, self/last-admin protection, RBAC guard), and `PasswordHasher` (PBKDF2 hash/verify).
+
+### 5.2 SQL Server integration test cases
 All 25 test cases below were executed against SQL Server (`LibraryDB`) using `VerifyAll25TestCases` on **2026-12-07**, plus the 13-scenario Admin & RBAC integration test suite:
 
 | # | Scenario | Steps | Expected result | Result |
@@ -93,7 +101,7 @@ All 25 test cases below were executed against SQL Server (`LibraryDB`) using `Ve
 |---|---|---|---|---|---|---|
 | Database, Config, Auth & Security (`Users`, `SystemSettings`, `PBKDF2`, `SeedAdmin`) | Member 1 (Braa Mohamed) | x | x | x | x | x |
 | Core Catalog, Members, Loans & Librarian Workspace (`Books`, `Members`, `Loans`, `SearchPicker`) | Member 2 (Hassan Mohamed) | x | x | x | x | x |
-| Admin Console, Analytics Charts, Borrowing Monitor, CSV Reports & Documentation | Member 3 (_Member 3 Name_) | x | x | x | x | x |
+| Admin Console, Analytics Charts, Borrowing Monitor, CSV Reports & Documentation | Member 3 (Moamen Mohamed) | x | x | x | x | x |
 
 ## 7. Future work / scalability
 - Unicode (Arabic) support: `NVARCHAR` columns and `sendStringParametersAsUnicode=true` in `Config.java`.

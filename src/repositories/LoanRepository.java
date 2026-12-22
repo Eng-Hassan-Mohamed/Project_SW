@@ -13,7 +13,7 @@ import models.MonthlyStat;
 import models.Stats;
 
 // Data access for the Loans table (+ statistics and analytics).
-public class LoanRepository {
+public class LoanRepository implements ILoanRepository {
 
     private static final String SELECT_LOAN =
             "SELECT l.LoanId, l.BookId, l.MemberId, l.IssuedBy, "

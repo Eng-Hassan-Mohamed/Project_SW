@@ -9,7 +9,7 @@ import models.Book;
 import models.Category;
 
 // Data access for Books and Categories.
-public class BookRepository {
+public class BookRepository implements IBookRepository {
 
     private static final String SELECT_BOOK =
             "SELECT b.BookId, b.ISBN, b.Title, b.Author, b.CategoryId, c.Name AS Category, "

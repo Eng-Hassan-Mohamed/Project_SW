@@ -8,7 +8,7 @@ import db.Database;
 import models.Member;
 
 // Data access for the Members table.
-public class MemberRepository {
+public class MemberRepository implements IMemberRepository {
 
     private static final String SELECT_MEMBER =
             "SELECT MemberId, FullName, Email, Phone, "

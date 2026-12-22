@@ -1,7 +1,7 @@
 package models;
 
 public class SystemSettings {
-    public String libraryName = "University Library";
+    public String libraryName = "Readora";
     public String libraryEmail = "library@campus.edu";
     public String libraryPhone = "";
     public String libraryAddress = "Main Campus Building";

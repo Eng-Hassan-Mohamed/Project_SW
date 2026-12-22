@@ -82,7 +82,7 @@ BEGIN
     INSERT INTO dbo.SystemSettings
         (SettingId, LibraryName, LibraryEmail, LibraryPhone, LibraryAddress, DefaultLoanDays, MaxActiveLoans, FinePerDay)
     VALUES
-        (1, 'University Library', 'library@campus.edu', '', 'Main Campus Building', 14, 3, 5.00);
+        (1, 'Readora', 'library@campus.edu', '', 'Damanhur University', 14, 3, 5.00);
 END
 GO
 

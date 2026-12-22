@@ -103,7 +103,7 @@ public class ConsoleUI {
     }
 
     private boolean loginScreen() {
-        header("LIBRARY MANAGEMENT SYSTEM - Login");
+        header("READORA - Damanhur University Library - Login");
         String user = Utils.readLine("  Username: ");
         String pass = Utils.readPassword("  Password: ");
         return auth.login(user, pass);

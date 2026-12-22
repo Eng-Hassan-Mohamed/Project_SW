@@ -179,13 +179,21 @@ public class AppShell extends JPanel implements AppNavigator {
 
         JPanel brand = new JPanel(new FlowLayout(FlowLayout.LEFT, 12, 0));
         brand.setOpaque(false);
-        brand.setMaximumSize(new Dimension(Integer.MAX_VALUE, 40));
+        brand.setMaximumSize(new Dimension(Integer.MAX_VALUE, 46));
         brand.setAlignmentX(LEFT_ALIGNMENT);
-        brand.add(Theme.createLogoMark(32, 16));
-        JLabel brandName = new JLabel("Library");
+        brand.add(AppLogo.createLogoPanel(42, true));
+        JPanel brandText = new JPanel();
+        brandText.setOpaque(false);
+        brandText.setLayout(new BoxLayout(brandText, BoxLayout.Y_AXIS));
+        JLabel brandName = new JLabel("Readora");
         brandName.setFont(Theme.FONT_H2);
-        brandName.setForeground(Theme.INK);
-        brand.add(brandName);
+        brandName.setForeground(Theme.PRIMARY);
+        JLabel brandSub = new JLabel("Library Workspace");
+        brandSub.setFont(Theme.FONT_SMALL);
+        brandSub.setForeground(Theme.ACCENT_GOLD);
+        brandText.add(brandName);
+        brandText.add(brandSub);
+        brand.add(brandText);
 
         top.add(brand);
         top.add(Box.createVerticalStrut(24));
@@ -217,9 +225,12 @@ public class AppShell extends JPanel implements AppNavigator {
         userRoleLabel.setForeground(Theme.MUTED);
         userRoleLabel.setAlignmentX(LEFT_ALIGNMENT);
 
+        JButton themeBtn = Theme.themeToggleButton(null, false);
+        themeBtn.setAlignmentX(LEFT_ALIGNMENT);
+
         JButton logoutBtn = Theme.linkButton("Log out");
         logoutBtn.setFont(Theme.FONT_SMALL_BOLD);
-        logoutBtn.setBorder(new EmptyBorder(4, 0, 0, 0));
+        logoutBtn.setBorder(new EmptyBorder(6, 0, 0, 0));
         logoutBtn.setAlignmentX(LEFT_ALIGNMENT);
         logoutBtn.addActionListener(e -> {
             auth.logout();
@@ -229,7 +240,9 @@ public class AppShell extends JPanel implements AppNavigator {
         footer.add(userNameLabel);
         footer.add(Box.createVerticalStrut(2));
         footer.add(userRoleLabel);
-        footer.add(Box.createVerticalStrut(6));
+        footer.add(Box.createVerticalStrut(10));
+        footer.add(themeBtn);
+        footer.add(Box.createVerticalStrut(4));
         footer.add(logoutBtn);
 
         sidebar.add(footer, BorderLayout.SOUTH);

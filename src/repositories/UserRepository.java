@@ -10,7 +10,7 @@ import services.BusinessError;
 import services.PasswordHasher;
 
 // Data access for the Users table (Admin and Librarian accounts ONLY).
-public class UserRepository {
+public class UserRepository implements IUserRepository {
 
     private static final String SELECT_USER =
             "SELECT UserId, Username, ISNULL(Email, '') AS Email, ISNULL(Phone, '') AS Phone, "

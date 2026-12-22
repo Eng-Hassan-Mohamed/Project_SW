@@ -17,7 +17,7 @@ public class Config {
     public static volatile int LOAN_DAYS = 14;
     public static volatile int MAX_ACTIVE_LOANS = 3;
     public static volatile double FINE_PER_DAY = 5.0;
-    public static volatile String LIBRARY_NAME = "University Library";
+    public static volatile String LIBRARY_NAME = "Readora";
 
     public static void applySettings(SystemSettings s) {
         if (s == null) return;

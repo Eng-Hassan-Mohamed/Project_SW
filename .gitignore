@@ -1,5 +1,6 @@
 # Compiled Java output and build temp files
 out/
+out_tests/
 sources.txt
 *.class
 

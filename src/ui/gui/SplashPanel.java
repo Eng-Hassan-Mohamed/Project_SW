@@ -28,21 +28,26 @@ public class SplashPanel extends JPanel {
         setLayout(new GridBagLayout());
 
         Theme.RoundedPanel card = new Theme.RoundedPanel(16, Theme.SURFACE, Theme.BORDER);
-        card.setPreferredSize(new Dimension(440, 290));
+        card.setPreferredSize(new Dimension(460, 350));
         card.setLayout(new BorderLayout());
-        card.setBorder(new EmptyBorder(36, 36, 36, 36));
+        card.setBorder(new EmptyBorder(32, 36, 32, 36));
 
         JPanel center = new JPanel();
         center.setOpaque(false);
         center.setLayout(new BoxLayout(center, BoxLayout.Y_AXIS));
 
-        JPanel logo = Theme.createLogoMark(52, 24);
+        JPanel logo = AppLogo.createLogoPanel(112, true);
         logo.setAlignmentX(Component.CENTER_ALIGNMENT);
 
-        JLabel title = new JLabel("Library Management System", SwingConstants.CENTER);
-        title.setFont(Theme.FONT_H2);
-        title.setForeground(Theme.INK);
+        JLabel title = new JLabel("Readora", SwingConstants.CENTER);
+        title.setFont(Theme.FONT_TITLE);
+        title.setForeground(Theme.PRIMARY);
         title.setAlignmentX(Component.CENTER_ALIGNMENT);
+
+        JLabel universityLabel = new JLabel("Damanhur University Library", SwingConstants.CENTER);
+        universityLabel.setFont(Theme.FONT_SMALL_BOLD);
+        universityLabel.setForeground(Theme.ACCENT_GOLD);
+        universityLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
 
         statusLabel = new JLabel("Connecting to SQL Server database...", SwingConstants.CENTER);
         statusLabel.setFont(Theme.FONT_BODY);
@@ -69,8 +74,10 @@ public class SplashPanel extends JPanel {
         });
 
         center.add(logo);
-        center.add(Box.createVerticalStrut(18));
+        center.add(Box.createVerticalStrut(14));
         center.add(title);
+        center.add(Box.createVerticalStrut(4));
+        center.add(universityLabel);
         center.add(Box.createVerticalStrut(10));
         center.add(statusLabel);
         center.add(Box.createVerticalStrut(24));

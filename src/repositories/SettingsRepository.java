@@ -9,7 +9,7 @@ import models.SystemSettings;
 /**
  * Data access for dbo.SystemSettings (single-row configuration table).
  */
-public class SettingsRepository {
+public class SettingsRepository implements ISettingsRepository {
 
     public SystemSettings get() {
         List<HashMap<String, String>> rows = Database.query(

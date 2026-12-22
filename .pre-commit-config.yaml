@@ -1,0 +1,17 @@
+# Pre-commit configuration aligned with Software Engineering Lab 6
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v4.6.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-merge-conflict
+
+  - repo: local
+    hooks:
+      - id: compile-and-unit-tests
+        name: Compile Java project & run automated unit tests
+        entry: cmd /c test.bat
+        language: system
+        pass_filenames: false
+        always_run: true

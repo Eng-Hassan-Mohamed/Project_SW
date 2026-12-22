@@ -1,11 +1,11 @@
-# Library Management System (Java)
+# Readora — Damanhur University Library Management System (Java)
 
-Desktop GUI application written in Java Swing with SQL Server via JDBC, implementing strict two-role Role-Based Access Control (**Admin** and **Librarian** only) and clean layered architecture:
+Desktop GUI application written in Java Swing with SQL Server via JDBC, implementing strict two-role Role-Based Access Control (**Admin** and **Librarian** only), a **Navy & Gold Light/Dark Mode** theme with the **Damanhur University logo**, and clean layered architecture applying **SOLID**, **Strategy**, and **Observer** patterns:
 
-    Swing GUI (Admin Console / Librarian Workspace)  ->  Services (RBAC & Rules)  ->  Repositories (SQL)  ->  Database  ->  SQL Server
+    Swing GUI (Admin Console / Librarian Workspace)  ->  Services (RBAC, Rules, Strategy, Observer)  ->  Interfaces (DIP)  ->  Repositories (SQL)  ->  Database  ->  SQL Server
 
 > **Roles Supported:** `Admin` and `Librarian` only (no student portal or public registration).  
-> For full RBAC, security, database migration, and architecture details, see [docs/ADMIN_AND_RBAC_GUIDE.md](docs/ADMIN_AND_RBAC_GUIDE.md).
+> Start with [فكرة المشروع (`docs/PROJECT_IDEA.md`)](docs/PROJECT_IDEA.md) or see [docs/ADMIN_AND_RBAC_GUIDE.md](docs/ADMIN_AND_RBAC_GUIDE.md) for full RBAC, security, and database migration details.
 
 ## Folder structure
 
@@ -17,16 +17,23 @@ Desktop GUI application written in Java Swing with SQL Server via JDBC, implemen
     ├── src/
     │   ├── Main.java                entry point (launches Swing GUI by default, or --console)
     │   ├── config/Config.java       SQL Server connection + runtime circulation rules
-    │   ├── db/Database.java         JDBC connection, parameterized queries, transactions
+    │   ├── db/                      Database + TransactionManager abstraction (DIP)
     │   ├── models/                  Book, Category, Loan, Member, Stats, User, SystemSettings, analytics
-    │   ├── repositories/            User/Book/Member/Loan/Settings repositories (all SQL)
-    │   ├── services/                AuthService (RBAC + sessions), LibraryService, PasswordHasher, BusinessError
+    │   ├── repositories/            I*Repository interfaces (DIP) + JDBC implementations
+    │   ├── resources/               readora-logo.jpg (Damanhur University logo)
+    │   ├── services/                AuthService, LibraryService, PasswordHasher, Validation*, StaffAccountRequest
+    │   │   ├── fines/               FinePolicy Strategy implementations
+    │   │   └── events/              LibraryObserver & LibraryEvent (Observer pattern)
     │   ├── tools/SeedAdmin.java     CLI utility to securely seed additional Admin accounts
     │   └── ui/
     │       ├── ConsoleUI.java       optional console interface (--console)
-    │       └── gui/                 Swing GUI: Splash, Unified Login, Librarian Workspace & Admin Console
-    ├── docs/                        ADMIN_AND_RBAC_GUIDE.md, SRS, UML, ERD, Final documentation
+    │       └── gui/                 Swing GUI: Splash, Unified Login, Theme (Light/Dark), AppLogo, Shells & Views
+    ├── tests/                       InMemoryFakes.java + TestRunner.java (13 automated unit tests)
+    ├── docs/                        ADMIN_AND_RBAC_GUIDE.md, SRS, UML, ERD, Final documentation & Done diagrams
+    ├── checkstyle.xml               Checkstyle clean-code linting rules
+    ├── .pre-commit-config.yaml      Pre-commit hook running compile & unit tests
     ├── compile.bat / run.bat        Windows scripts (auto-detects JDK 25 / JAVA_HOME)
+    ├── test.bat                     Compiles project and runs in-memory unit tests
     └── compile.sh / run.sh          Linux / macOS scripts
 
 ## Requirements
@@ -55,6 +62,10 @@ Windows:
 
     compile.bat
     run.bat
+
+Run automated unit tests (no database required):
+
+    test.bat
 
 Optional console fallback:
 
