@@ -97,4 +97,4 @@ flowchart LR
 - [مخططات النظام (`UML.md`)](UML.md)
 - [مخطط قاعدة البيانات (`ERD.md`)](ERD.md)
 - [دليل الصلاحيات والإدارة (`ADMIN_AND_RBAC_GUIDE.md`)](ADMIN_AND_RBAC_GUIDE.md)
-- [التوثيق النهائي (Final Documentation)](./Readora_Documentation.pdf)
+- [التوثيق النهائي (Final Documentation)](../Readora_Documentation.pdf)
